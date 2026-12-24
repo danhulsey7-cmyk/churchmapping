@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reformed Church Maps</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#20332e;font:16px/1.55 system-ui,sans-serif}header{background:#203b32;color:#fff;padding:40px max(22px,calc((100vw - 1200px)/2))}header p{max-width:760px;color:#dce9df}h1{font-size:clamp(30px,5vw,52px);line-height:1.12;margin:0}h2{margin:0 0 8px;font-size:26px}h3{margin:0;font-size:19px}main{max-width:1240px;margin:auto;padding:24px}section{margin-bottom:36px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.card{background:white;border:1px solid #cbd6cd;border-radius:12px;overflow:hidden}.card img{display:block;width:100%;height:220px;object-fit:contain;background:#e8eff0}.card .body{padding:16px}.button{display:inline-block;margin-top:10px;background:#235b47;color:white;text-decoration:none;padding:9px 15px;border-radius:7px;font-weight:600}.button:focus,.button:hover{background:#163d30}a{color:#235b47}.legend{display:flex;flex-wrap:wrap;gap:8px 22px;background:white;border:1px solid #cbd6cd;padding:16px;border-radius:10px}.swatch{display:inline-block;width:14px;height:14px;margin-right:7px;border:1px solid #a3b0a5;vertical-align:middle}footer{border-top:1px solid #cbd6cd;padding:20px 0;color:#52645c;font-size:14px}.muted{color:#52645c}p{margin:8px 0 12px}
+</style>
+</head>
+<body>
+<header><h1>Reformed Church Maps</h1><p>Explore NAPARC and Bible Presbyterian church listings and county coverage across the western United States.</p></header>
+<main>
+<section><h2>Explore the regions</h2><p class="muted">Open a directory map to search congregations, or choose the population range in a county coverage map.</p></section>
+<div id="regions"></div>
+<section><h2>County coverage key</h2><div class="legend">
+<span><i class="swatch" style="background:#d66b47"></i>Over 20,000, no church listed</span>
+<span><i class="swatch" style="background:#77ac91"></i>Over 20,000, church listed</span>
+<span><i class="swatch" style="background:#dce2df"></i>20,000 or fewer</span>
+</div></section>
+<footer>Population estimates are from the U.S. Census Bureau for 2025. Directory coverage may be incomplete. Some church locations use city or ZIP-area centers. Check with a congregation before visiting. Individual maps include source information.</footer>
+</main>
+<script>
+const regions=[
+ {n:1,title:"Northwest and Wyoming",states:"Montana, Wyoming, Idaho, Washington and Oregon"},
+ {n:2,title:"Four Corners Region",states:"Colorado, New Mexico, Utah and Arizona"},
+ {n:3,title:"California and Nevada",states:"California and Nevada"}
+];
+for(const r of regions){
+ const section=document.createElement("section");
+ const heading=document.createElement("h2");heading.textContent=r.title;section.append(heading);
+ const subtitle=document.createElement("p");subtitle.className="muted";subtitle.textContent=r.states;section.append(subtitle);
+ const grid=document.createElement("div");grid.className="grid";
+ for(const mode of ["A","B","C"]){
+  const file="Map-"+r.n+mode, label=mode==="A"?"Church directory":mode==="B"?"County coverage · over 20,000":"County coverage · 20,000 or fewer";
+  const card=document.createElement("article");card.className="card";
+  const preview=document.createElement("a");preview.href=file+".html";preview.setAttribute("aria-label","Open "+r.title+" "+label);
+  const img=document.createElement("img");img.src=file+".jpg";img.alt=r.title+" "+label+" map preview";preview.append(img);card.append(preview);
+  const body=document.createElement("div");body.className="body";
+  const h=document.createElement("h3");h.textContent=label;body.append(h);
+  const p=document.createElement("p");p.textContent=mode==="A"?"Search and explore listed congregations.":mode==="B"?"See counties over 20,000 residents with or without listed churches.":"See counties with 20,000 or fewer residents with or without listed churches.";body.append(p);
+  const link=document.createElement("a");link.className="button";link.href=file+".html";link.textContent="Open interactive map";body.append(link);
+  card.append(body);grid.append(card);
+ }
+ section.append(grid);document.getElementById("regions").append(section);
+}
+</script>
+</body></html>
