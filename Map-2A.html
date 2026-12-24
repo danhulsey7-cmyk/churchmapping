@@ -20,6 +20,7 @@ const gap="#d66b47",covered="#77ac91",small="#dce2df";
 const make=(tag,attrs={},text)=>{let n=document.createElementNS(ns,tag);for(let k in attrs)n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;return n};
 const path=ps=>ps.map(p=>p.map(r=>r.map(([x,y],i)=>(i?"L":"M")+x+","+y).join("")+"Z").join("")).join("");
 const color=c=>c.pop<=20000?small:c.churches.length?covered:gap;
+const lowColor=c=>c.pop>20000?small:c.churches.length?covered:gap;
 const esc=s=>String(s??"");
 let box=[0,0,data.width,data.height],drag=null,selected=null,moved=false;
 const full=()=>{box=[0,0,data.width,data.height];view()};
@@ -28,13 +29,13 @@ function zoom(f,x=box[0]+box[2]/2,y=box[1]+box[3]/2){let w=Math.min(data.width*1
 function fitState(){let s=data.states.find(x=>x.state===state.value);if(!s){full();return}let pts=s.polygons.flat(2),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;let scale=Math.max(w/data.width,h/data.height)*1.08;box=[x+w/2-data.width*scale/2,y+h/2-data.height*scale/2,data.width*scale,data.height*scale];view()}
 for(let s of data.states){let o=document.createElement("option");o.value=s.state;o.textContent=s.name;state.append(o)}
 for(let k of Object.keys(data.names).sort()){let o=document.createElement("option");o.value=k;o.textContent=k+" · "+data.names[k];den.append(o)}
-$("title").textContent="Map "+data.number+mode+" · "+(mode==="A"?"Church directory":"County coverage");
+$("title").textContent="Map "+data.number+mode+" · "+(mode==="A"?"Church directory":mode==="B"?"County coverage · over 20,000":"County coverage · under 20,000");
 $("subtitle").textContent=data.states.map(s=>s.name).join(" · ");
-$("notice").textContent=mode==="A"?"Churches include NAPARC denominations and Bible Presbyterian churches. Markers use street addresses where matched, with city or ZIP-area centers for other listings.":"Orange counties have over 20,000 residents and no church assigned from this directory. This is preliminary coverage. Missing congregations or approximate locations may change the result.";
-if(mode==="B"){den.hidden=true;$("denLabel").hidden=true}
+$("notice").textContent=mode==="A"?"Churches include NAPARC denominations and Bible Presbyterian churches. Markers use street addresses where matched, with city or ZIP-area centers for other listings.":mode==="B"?"Orange counties have over 20,000 residents and no church assigned from this directory. This is preliminary coverage. Missing congregations or approximate locations may change the result.":"Orange counties have 20,000 or fewer residents and no church assigned from this directory. Green counties have a listed church. This is preliminary coverage.";
+if(mode!=="A"){den.hidden=true;$("denLabel").hidden=true}
 function legend(){
  const l=$("legend");l.replaceChildren();
- let items=mode==="A"?Object.keys(data.names).filter(k=>all.some(c=>c.den===k)).sort().map(k=>[data.colors[k]||"#555",k+" · "+data.names[k]]):[[gap,"Over 20,000, none listed"],[covered,"Over 20,000, church listed"],[small,"20,000 or fewer"]];
+ let items=mode==="A"?Object.keys(data.names).filter(k=>all.some(c=>c.den===k)).sort().map(k=>[data.colors[k]||"#555",k+" · "+data.names[k]]):mode==="B"?[[gap,"Over 20,000, none listed"],[covered,"Over 20,000, church listed"],[small,"20,000 or fewer"]]:[[gap,"20,000 or fewer, none listed"],[covered,"20,000 or fewer, church listed"],[small,"Over 20,000"]];
  for(let [c,n] of items){let span=document.createElement("span"),i=document.createElement("i");i.className="swatch"+(mode==="A"?" dot":"");i.style.background=c;span.append(i,document.createTextNode(n));l.append(span)}
 }
 function matchChurch(c){let q=$("search").value.toLowerCase();return (!state.value||c.state===state.value)&&(!den.value||c.den===den.value)&&(!q||[c.name,c.city,c.county,c.state,c.den].join(" ").toLowerCase().includes(q))}
@@ -46,10 +47,10 @@ function highlight(){for(let b of $("list").children)b.classList.toggle("chosen"
 function draw(){
  view();svg.replaceChildren();
  const active=mode==="A"?new Set(all.filter(matchChurch).map(c=>c.countyId)):null;
- for(let c of data.counties){
-  let p=make("path",{d:path(c.polygons),fill:mode==="B"?color(c):"#e2e7dc",class:"county","fill-rule":"evenodd"});
+  for(let c of data.counties){
+  let p=make("path",{d:path(c.polygons),fill:mode==="B"?color(c):mode==="C"?lowColor(c):"#e2e7dc",class:"county","fill-rule":"evenodd"});
   p.append(make("title",{},c.name+" County, "+c.state+" · "+c.pop.toLocaleString()));
-  if(mode==="B"){p.setAttribute("tabindex","0");p.onclick=()=>{if(!moved)countyDetail(c)};p.onkeydown=e=>{if(e.key==="Enter")countyDetail(c)}}
+  if(mode!=="A"){p.setAttribute("tabindex","0");p.onclick=()=>{if(!moved)countyDetail(c)};p.onkeydown=e=>{if(e.key==="Enter")countyDetail(c)}}
   svg.append(p);
  }
  for(let s of data.states){svg.append(make("path",{d:path(s.polygons),class:"state-line","fill-rule":"evenodd"}));svg.append(make("text",{x:s.label[0],y:s.label[1],class:"state-label","font-size":Math.max(13,box[2]/95),"text-anchor":"middle"},s.state))}
@@ -59,7 +60,7 @@ function draw(){
  }
 }
 function renderList(){
- let items=mode==="A"?all.filter(matchChurch).sort((a,b)=>a.state.localeCompare(b.state)||a.city.localeCompare(b.city)||a.name.localeCompare(b.name)):data.counties.filter(matchCounty).filter(c=>c.pop>20000&&!c.churches.length).sort((a,b)=>b.pop-a.pop);
+ let items=mode==="A"?all.filter(matchChurch).sort((a,b)=>a.state.localeCompare(b.state)||a.city.localeCompare(b.city)||a.name.localeCompare(b.name)):data.counties.filter(matchCounty).filter(c=>mode==="B"?c.pop>20000&&!c.churches.length:c.pop<=20000&&!c.churches.length).sort((a,b)=>b.pop-a.pop);
  $("listTitle").textContent=mode==="A"?"Church directory":"Counties with none listed";
  $("count").textContent=items.length+(mode==="A"?" churches":" counties");
  let l=$("list");l.replaceChildren();
